@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { King } from '@/art/King'
-import { SvgCrown } from '@/art/SvgCrown'
+import { Crown } from '@/art/Crown'
 import { useGroomPhotos } from '@/data/photos'
 import { gsap, prefersCalm, useGSAP, useTilt } from '@/ui/motion'
 
@@ -35,7 +35,7 @@ export function Hero() {
             <span className="hero-side hero-photo grain">{photos[photo] && <img src={photos[photo]} alt="נדב NadiBuddy" draggable={false} />}</span>
           </button>
           <div className="foil"><i /></div>
-          <div className="hero-crown"><div className="hero-crown-float"><SvgCrown className="w-full" /></div></div>
+          <div className="hero-crown"><div className="hero-crown-float"><Crown /></div></div>
         </div>
       </div>
       <h1 className="hero-title">
