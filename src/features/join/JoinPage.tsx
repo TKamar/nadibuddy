@@ -21,16 +21,25 @@ export function JoinPage({ code, secondCode, onDone }: { code: string; secondCod
   const [mine, setMine] = useState<CardInfo | null>(null)
   const root = useRef<HTMLDivElement>(null)
 
-  const load = async () => {
-    setFatal(null)
+  const load = async (quietly = false) => {
+    if (!quietly) setFatal(null)
     try {
       if (secondCode) {
         const id = await claimWithCode(code, secondCode)
         setMine((await listCards(code)).find((c) => c.id === id) ?? null)
       } else setCards(await listCards(code))
+      setFatal(null)
     } catch (e) { setFatal(e as AppError) }
   }
   useEffect(() => { void load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The sign-in limit frees a place every couple of minutes, so keep knocking while this screen is open.
+  const crowded = fatal?.code === 'over_request_rate_limit'
+  useEffect(() => {
+    if (!crowded) return
+    const again = setInterval(() => { if (!document.hidden) void load(true) }, 20_000)
+    return () => clearInterval(again)
+  }, [crowded]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const finish = async (id: string, fallback: CardInfo) => {
     const fresh = await listCards(code).catch(() => [] as CardInfo[])
@@ -78,8 +87,8 @@ export function JoinPage({ code, secondCode, onDone }: { code: string; secondCod
   }, { scope: root, dependencies: [mine] })
 
   if (fatal) return (
-    <Scene art={<LockedDoor className="mx-auto w-36" />} title={fatal.offline ? 'אין קליטה ביער' : 'הקישור לא פותח'} body={fatal.message}>
-      <Button onClick={load}>לנסות שוב</Button>
+    <Scene art={<LockedDoor className="mx-auto w-36" />} title={fatal.offline ? 'אין קליטה ביער' : crowded ? 'יש תור בכניסה' : 'הקישור לא פותח'} body={crowded ? `${fatal.message} הקישור שלך תקין, והדף ממשיך לנסות לבד.` : fatal.message}>
+      <Button onClick={() => load()}>לנסות שוב</Button>
     </Scene>
   )
   if (!ready) return <Dealing label="טורפים את החפיסה…" />

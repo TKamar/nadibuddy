@@ -42,12 +42,28 @@ function publish(t: TableName) {
   }, 400)
 }
 
+/** What each table is sorted by, so that pages never overlap or skip a row. */
+const KEYS: Partial<Record<TableName, string[]>> = { expense_participants: ['expense_id', 'member_id'], ride_passengers: ['member_id'], ride_notices: ['member_id'] }
+const PAGE = 1000
+
+/** The server silently stops at 1,000 rows, and a cut-off table would mean wrong balances. */
+async function everyRow(t: TableName) {
+  const all: unknown[] = []
+  for (;;) {
+    let q = supabase.from(t).select('*')
+    for (const key of KEYS[t] ?? ['id']) q = q.order(key as 'id')
+    const page = (await call(q.range(all.length, all.length + PAGE - 1))) as unknown[]
+    all.push(...page)
+    if (page.length < PAGE) return all
+  }
+}
+
 async function load(t: TableName) {
   const e = entries.get(t)!
   try {
-    const rows = await call(supabase.from(t).select('*').limit(2000))
+    const rows = await everyRow(t)
     if (entries.get(t) !== e) return
-    e.server = rows as unknown[]
+    e.server = rows
     e.status = 'ready'
   } catch (err) {
     // Keep showing what we already have; only an empty table becomes an error screen.

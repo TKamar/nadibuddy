@@ -1,3 +1,4 @@
+import { useShoppingItems } from '@/data/shopping'
 import { useMemo } from 'react'
 import { hrefFor } from '@/app/router'
 import { useMembers } from '@/data/members'
@@ -9,7 +10,7 @@ import { Avatar, MemberName, Money } from '@/ui/bits'
 /** Four live cards, each a different object: a till receipt, a poker chip, a hand of gear and a ride ticket. */
 export function Tiles() {
   const me = useMe(), members = useMembers()
-  const shopping = useTable('shopping_items').rows, gear = useTable('gear_items').rows
+  const shopping = useShoppingItems().items, gear = useTable('gear_items').rows
   const rides = useTable('rides').rows, passengers = useTable('ride_passengers').rows
   const { balances } = useMoney()
   const bought = shopping.filter((i) => i.checked).length
