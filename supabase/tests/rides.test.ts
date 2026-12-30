@@ -85,3 +85,21 @@ test('rides cannot be written around the rules', async () => {
   await expect(p[0]!.as('update public.rides set seats = 9')).rejects.toThrow(/permission denied/)
   await expect(p[0]!.as('update public.party set groom_ride_id = $1', [r])).rejects.toThrow(/permission denied/)
 })
+
+test('seating other people keeps every seat rule and is refused to everyone else', async () => {
+  const boss = p[7]!, r = await drive(p[0]!, 2), other = await drive(p[1]!, 4)
+  const seat = (d: Device, who: string, ride: string | null) => d.as('select public.seat_member($1, $2)', [who, ride])
+  await expect(seat(p[2]!, p[3]!.id, r)).rejects.toThrow('not_allowed')
+  await expect(p[2]!.as('select public.crown_ride($1)', [r])).rejects.toThrow('not_allowed')
+  await db.query('insert into private.admins values ($1)', [boss.id])
+  try {
+    await seat(boss, p[3]!.id, r); await seat(boss, p[3]!.id, r)
+    await boss.as('select public.crown_ride($1)', [r])
+    await expect(seat(boss, p[4]!.id, r)).rejects.toThrow('ride_full')
+    await expect(seat(boss, p[0]!.id, other)).rejects.toThrow('driver_cannot_ride')
+    await seat(boss, p[3]!.id, other)
+    expect([await riders(r), await riders(other)]).toEqual([0, 1])
+    await seat(boss, p[3]!.id, null)
+    expect(await riders(other)).toBe(0)
+  } finally { await db.exec('delete from private.admins') }
+})

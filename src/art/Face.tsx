@@ -1,4 +1,5 @@
-import type { SVGProps } from 'react'
+import { useId, type SVGProps } from 'react'
+import { useFacePhoto } from '@/data/faces'
 import { INK, Part } from './Part'
 
 const COLORS: Record<string, string> = { gold: '#FFC145', ember: '#FF7A45', crimson: '#F0557F', mint: '#7FE7C4', sky: '#7CC4F5', plum: '#B79BEE' }
@@ -37,9 +38,19 @@ function Accessory({ name }: { name: string }) {
   }
 }
 
-/** A member's portrait. Features follow from the id, so everyone looks different but stays the same on every phone. */
-export function Face({ id, color, accessory, plain, ...rest }: { id: string; color: string; accessory: string; plain?: boolean } & Omit<SVGProps<SVGSVGElement>, 'id' | 'color'>) {
+/** A member's portrait: their photo when they added one (unless `drawn`), otherwise a drawing. Features follow from the id, so everyone looks different but stays the same on every phone. */
+export function Face({ id, color, accessory, plain, drawn, ...rest }: { id: string; color: string; accessory: string; plain?: boolean; drawn?: boolean } & Omit<SVGProps<SVGSVGElement>, 'id' | 'color'>) {
   const h = hash(id), skin = SKINS[h % 5]!, hair = HAIRS[(h >>> 4) % 6]!, style = (h >>> 8) % 6, beard = BEARD[(h >>> 12) % 3]
+  const photo = useFacePhoto(id), clip = `face${useId().replace(/\W/g, '')}`
+  if (photo && !drawn) return (
+    <svg viewBox="0 0 102 102" aria-hidden="true" {...rest}>
+      {plain ? <>
+        <clipPath id={clip}><circle cx="51" cy="52" r="42" /></clipPath>
+        <image href={photo} x="9" y="10" width="84" height="84" clipPath={`url(#${clip})`} />
+        <circle cx="51" cy="52" r="42" fill="none" stroke={INK} strokeWidth="4" />
+      </> : <image href={photo} width="102" height="102" preserveAspectRatio="xMidYMid slice" />}
+    </svg>
+  )
   return (
     <svg viewBox="0 0 102 102" aria-hidden="true" {...rest}>
       {!plain && <rect width="102" height="102" fill={cardColor(color)} />}

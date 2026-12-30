@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMembers, type Member } from '@/data/members'
+import { useMembers } from '@/data/members'
 import { inviteLink, useExtras, useMe } from '@/data/session'
 import type { AppError } from '@/data/errors'
 import { useTable } from '@/data/store'
@@ -17,7 +17,8 @@ import { Tiles } from './Tiles'
 export function HomePage() {
   const me = useMe(), extras = useExtras(), members = useMembers()
   const party = useTable('party').rows[0]
-  const [picked, setPicked] = useState<Member | null>(null)
+  const [pickedId, setPicked] = useState<string | null>(null)
+  const picked = members.find((m) => m.id === pickedId) ?? null
   const [editing, setEditing] = useState(false)
   const share = async () => {
     // Opened before the request so phones don't block the new window.
@@ -51,7 +52,7 @@ export function HomePage() {
         <ul className="deck">
           {members.map((m, i) => (
             <li key={m.id} style={{ rotate: `${((i * 7) % 5) - 2}deg` }}>
-              <button type="button" onClick={() => setPicked(m)} aria-label={m.id === me ? `${m.display_name}, הקלף שלך. לעריכה` : m.display_name}><PersonCard member={m} /></button>
+              <button type="button" onClick={() => setPicked(m.id)} aria-label={m.id === me ? `${m.display_name}, הקלף שלך. לעריכה` : m.display_name}><PersonCard member={m} /></button>
               {m.id === me && <span className="mt-2 block text-center text-sm font-semibold text-gold">זה הקלף שלך</span>}
             </li>
           ))}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Embers } from '@/art/Embers'
 import { startCheckQueue } from '@/data/shopping'
+import { useFaceSync } from '@/data/faces'
 import { startSync, useTable } from '@/data/store'
 import { refreshSession, useSession } from '@/data/session'
 import { HomePage } from '@/features/home/HomePage'
@@ -25,6 +26,7 @@ function MemberApp({ page }: { page: Page }) {
   const members = useTable('members')
   useEffect(startSync, [])
   useEffect(startCheckQueue, [])
+  useFaceSync()
   useEffect(() => { window.scrollTo(0, 0) }, [page])
   const Current = pages[page]
   return (

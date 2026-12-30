@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import { deleteItem, editItem, haveAtHome, setClaim, type Edit } from '@/data/shopping'
-import { useMe } from '@/data/session'
+import { useExtras, useMe } from '@/data/session'
 import { cleanName } from '@/lib/names'
 import { Button, Field, MemberName } from '@/ui/bits'
 import { Icon } from '@/ui/icons'
@@ -14,7 +14,7 @@ export function ItemSheet({ item, items, onClose }: { item: Item | undefined; it
 }
 
 function Form({ item, items, onClose }: { item: Item; items: Item[]; onClose: () => void }) {
-  const me = useMe(), mine = item.claimed_by === me
+  const me = useMe(), extras = useExtras(), mine = item.claimed_by === me
   const save = async (form: HTMLFormElement) => {
     const data = new FormData(form), text = (key: string) => cleanName(String(data.get(key) ?? ''))
     const next = { name: text('name'), quantity: text('quantity'), note: text('note'), category: String(data.get('category')), optional: data.has('optional') }
@@ -34,6 +34,7 @@ function Form({ item, items, onClose }: { item: Item; items: Item[]; onClose: ()
       <div className="shopping-actions">
         {!item.checked && <Button tone="gold" onClick={() => { onClose(); void haveAtHome(item, me) }}><Icon name="home" />יש לי בבית</Button>}
         {!item.checked && (!item.claimed_by || mine) && <Button tone="cream" onClick={() => setClaim(item.id, mine ? null : me)}>{mine ? 'לשחרר, לא עליי' : 'אני על זה'}</Button>}
+        {extras && !item.checked && item.claimed_by && !mine && <Button tone="cream" onClick={() => setClaim(item.id, null)}>לשחרר לאחרים</Button>}
         <Button tone="danger" onClick={() => { onClose(); void deleteItem(item, me) }}><Icon name="trash" />למחוק</Button>
       </div>
       {!item.checked && <p className="text-sm">"יש לי בבית" מעביר את זה לרשימת הציוד שלך, ואף אחד לא קונה סתם.</p>}

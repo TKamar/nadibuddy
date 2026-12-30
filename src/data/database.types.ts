@@ -180,6 +180,7 @@ export type Database = {
           display_name: string
           id: string
           name_key: string | null
+          photo: string | null
         }
         ComputedFields: never
         Insert: {
@@ -188,6 +189,7 @@ export type Database = {
           display_name: string
           id?: string
           name_key?: never
+          photo?: string | null
         }
         Update: {
           accessory?: string
@@ -195,6 +197,7 @@ export type Database = {
           display_name?: string
           id?: string
           name_key?: never
+          photo?: string | null
         }
         Relationships: []
       }
@@ -511,6 +514,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      crown_ride: { Args: { p_ride_id: string }; Returns: undefined }
+      seat_member: { Args: { p_member_id: string; p_ride_id?: string }; Returns: undefined }
       take_groom: { Args: { p_confirm_handover?: boolean }; Returns: undefined }
       update_ride: {
         Args: {

@@ -66,8 +66,16 @@ export const joinRide = (me: string, id: string, confirmed: boolean) => {
 }
 export const leaveRide = (me: string) => optimistic({ ride_passengers: without(me) }, () => supabase.rpc('leave_ride'))
 
+/** Seats someone else in a car, or takes them out with null. The server decides who may. */
+export const seatMember = (memberId: string, rideId: string | null) =>
+  optimistic({ ride_passengers: (rows) => [...without(memberId)(rows), ...(rideId ? [{ member_id: memberId, ride_id: rideId, created_at: now() }] : [])] },
+    () => supabase.rpc('seat_member', { p_member_id: memberId, ...(rideId && { p_ride_id: rideId }) }))
+
 export const takeGroom = (id: string, confirmed: boolean) =>
   optimistic({ party: (rows) => rows.map((p) => ({ ...p, groom_ride_id: id })) }, () => supabase.rpc('take_groom', { p_confirm_handover: confirmed }), quietly('confirm_handover'))
+/** Puts the groom in someone else's car. The server decides who may. */
+export const crownRide = (id: string) =>
+  optimistic({ party: (rows) => rows.map((p) => ({ ...p, groom_ride_id: id })) }, () => supabase.rpc('crown_ride', { p_ride_id: id }))
 export const releaseGroom = (id: string) =>
   optimistic({ party: (rows) => rows.map((p) => p.groom_ride_id === id ? { ...p, groom_ride_id: null } : p) }, () => supabase.rpc('release_groom', { p_ride_id: id }))
 

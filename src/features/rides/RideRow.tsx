@@ -19,9 +19,9 @@ const Cola = () => (
 )
 
 /** One car on its stretch of road, with the bend that leads to the next one. */
-export function RideRow({ car, flip, last, first, live, jolt, crownFalling, mine, riding, crowned, onEdit }: {
+export function RideRow({ car, flip, last, first, live, jolt, crownFalling, mine, riding, crowned, onEdit, onSeats }: {
   car: CarData; flip: boolean; first: boolean; last: boolean; live: boolean; jolt: number; crownFalling: boolean
-  mine: CarData | null; riding: CarData | null; crowned: CarData | null; onEdit: () => void
+  mine: CarData | null; riding: CarData | null; crowned: CarData | null; onEdit: () => void; onSeats: () => void
 }) {
   const me = useMe(), extras = useExtras(), people = useMemberMap()
   const lane = useRef<HTMLDivElement>(null)
@@ -71,6 +71,7 @@ export function RideRow({ car, flip, last, first, live, jolt, crownFalling, mine
           {(own || extras) && <>
             <Button tone="ghost" busy={waitingForServer} onClick={onEdit}><Icon name="pencil" />לערוך</Button>
             <Button tone="ghost" busy={waitingForServer} onClick={() => scrapCar(people, car, own)}><Icon name="trash" />לבטל את הרכב</Button>
+            {extras && <Button tone="ghost" busy={waitingForServer} onClick={onSeats}>מי יושב איפה</Button>}
           </>}
         </div>
         {own && full && !car.groom && <p id="rides-no-room" className="rides-hint">הרכב מלא. כדי לפנות מקום למלך, מישהו צריך קודם לעבור רכב.</p>}

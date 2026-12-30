@@ -11,6 +11,7 @@ import { CrownDrop } from './CrownDrop'
 import { EmptyRoad } from './EmptyRoad'
 import { RideRow } from './RideRow'
 import { draftOf, emptyDraft, RideSheet, type Editing } from './RideSheet'
+import { SeatsSheet } from './SeatsSheet'
 import { Waiting } from './Waiting'
 import './rides.css'
 
@@ -49,6 +50,7 @@ function Road({ live }: { live: boolean }) {
   const { cars, waiting, free, mine, riding, crowned } = useCars()
   const notice = useTable('ride_notices').rows.find((n) => n.member_id === me)
   const [editing, setEditing] = useState<Editing | null>(null)
+  const [seating, setSeating] = useState<string | null>(null)
   const [fall, landed] = useFallingCrown(live, crowned?.driver_id ?? null)
   const [jolts, setJolts] = useState<Record<string, number>>({})
 
@@ -82,11 +84,12 @@ function Road({ live }: { live: boolean }) {
         <ol className="rides-road">
           {cars.map((car, i) => (
             <RideRow key={car.driver_id} car={car} flip={i % 2 === 1} first={i === 0} last={i === cars.length - 1} live={live} jolt={jolts[car.driver_id] ?? 0}
-              crownFalling={fall?.driver === car.driver_id} mine={mine} riding={riding} crowned={crowned} onEdit={() => setEditing({ car, draft: draftOf(car) })} />
+              crownFalling={fall?.driver === car.driver_id} mine={mine} riding={riding} crowned={crowned} onEdit={() => setEditing({ car, draft: draftOf(car) })} onSeats={() => setSeating(car.id)} />
           ))}
         </ol>
       )}
       <RideSheet editing={editing} driver={editing?.car?.driver_id ?? me} onSave={(e) => void save(e)} onClose={() => setEditing(null)} />
+      <SeatsSheet car={cars.find((c) => c.id === seating) ?? null} cars={cars} onClose={() => setSeating(null)} />
       {fall && <CrownDrop key={fall.driver} target={fall.target} onDone={landed} onLand={() => setJolts((j) => ({ ...j, [fall.driver]: (j[fall.driver] ?? 0) + 1 }))} />}
     </div>
   )

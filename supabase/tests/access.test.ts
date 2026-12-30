@@ -52,7 +52,7 @@ describe('joining', () => {
     await other.as('select public.claim_member($1, null, $2)', [INVITE, SECOND])
     expect(await other.as('select public.whoami() w')).toEqual([{ w: { member_id: boss.id, is_admin: true } }])
     const member = await device(db, 'Curious')
-    expect(Object.keys((await member.as('select * from public.members limit 1'))[0]!)).toEqual(['id', 'display_name', 'name_key', 'color', 'accessory'])
+    expect(Object.keys((await member.as('select * from public.members limit 1'))[0]!)).toEqual(['id', 'display_name', 'name_key', 'color', 'accessory', 'photo'])
     await expect(member.as('select public.remove_member($1)', [boss.id])).rejects.toThrow('not_allowed')
     expect(await member.as("update public.party set location_name = 'x' returning id")).toEqual([])
     expect(await member.as("update public.members set display_name = 'x' where id = $1 returning id", [boss.id])).toEqual([])
@@ -65,6 +65,22 @@ test('groom photos: members only', async () => {
   expect(await member.as('select name from storage.objects')).toHaveLength(1)
   expect(await outsider.as('select name from storage.objects')).toEqual([])
   await expect(member.as("insert into storage.objects (bucket_id, name) values ('groom', 'x')")).rejects.toThrow(/row-level security/)
+})
+
+test('member photos: mine to change, members only to see', async () => {
+  const a = await device(db, 'Face A'), b = await device(db, 'Face B'), outsider = await device(db)
+  const file = (id: string) => `${id}/22222222-2222-4222-8222-222222222222.jpg`
+  const add = "insert into storage.objects (bucket_id, name) values ('faces', $1)"
+  await a.as(add, [file(a.id)])
+  await expect(b.as(add, [file(a.id)])).rejects.toThrow(/row-level security/)
+  await expect(outsider.as(add, ['/x.jpg'])).rejects.toThrow(/row-level security/)
+  expect(await b.as("select name from storage.objects where bucket_id = 'faces'")).toHaveLength(1)
+  expect(await outsider.as("select name from storage.objects where bucket_id = 'faces'")).toEqual([])
+  expect(await b.as("delete from storage.objects where bucket_id = 'faces' returning name")).toEqual([])
+  await a.as('update public.members set photo = $2 where id = $1', [a.id, file(a.id)])
+  expect(await b.as('update public.members set photo = null where id = $1 returning id', [a.id])).toEqual([])
+  await expect(b.as('update public.members set photo = $2 where id = $1', [b.id, file(a.id)])).rejects.toThrow(/check constraint/)
+  await expect(b.as('update public.members set photo = $2 where id = $1', [b.id, 'https://evil.example/x.jpg'])).rejects.toThrow(/check constraint/)
 })
 
 describe('writes', () => {

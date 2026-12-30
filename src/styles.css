@@ -121,6 +121,7 @@
     .hero { margin: 0; padding: 0; min-height: 660px; overflow: visible; }
     .hero-deal { top: 30px; inset-inline-end: 0; width: 430px; }
     .hero-name { font-size: 5.6rem; }
+    .hero-hint { bottom: 5%; }
     .hero-line { font-size: 12.6rem; }
   }
 }
@@ -173,7 +174,10 @@
 
 @layer components {
   .hero-flip { display: block; width: 100%; transform-style: preserve-3d; position: relative; border-radius: inherit; }
-  .hero-card { transform-style: preserve-3d; }
+  /* Flat on purpose: in a shared 3D space the turning card slices through the crown. */
+  .hero-card { perspective: 1100px; }
+  .hero-hint { position: absolute; z-index: 2; left: 9%; bottom: 15%; display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 5px 12px; border-radius: 10px; background: var(--color-cream); color: var(--color-ink); box-shadow: 0 0 0 2.5px var(--color-ink), 0 4px 0 2px var(--color-ink); font-weight: 700; font-size: 1rem; pointer-events: none; }
+  .hero-hint svg { width: 22px; height: 22px; }
   .hero-side { display: block; position: relative; border-radius: 6.8% / 4.86%; backface-visibility: hidden; overflow: hidden; }
   .hero-photo { position: absolute; inset: 0; transform: rotateY(180deg); background: var(--color-cream); padding: 5%; }
   .hero-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 5% / 3.5%; box-shadow: 0 0 0 3px var(--color-ink); }
