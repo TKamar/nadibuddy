@@ -1,0 +1,103 @@
+{
+  "skills": {
+    "apple-design": {
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "computedHash": "d1286bfd40bb6612bda04ae5d3bdc9dcbafe13980e97d5e721b076a7b90942ad",
+      "skillPath": "skills/apple-design/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "canvas-design": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "1866477474e694f562261008bb6a817e53f027b6347b062fbd1e2ee2eb83f20d",
+      "skillPath": "skills/canvas-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "design-taste-frontend": {
+      "commit": "033b4aa63209158a6a8dd90c8a20bc2e782efbca",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "emil-design-eng": {
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "computedHash": "cfc88d582afa9fc5bce16699a4f7c1cee1728e278cd433e6852f8164650e57ba",
+      "skillPath": "skills/emil-design-eng/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "gsap-core": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "dfc8ba849fa8b81c8cc60964ee2a5fa8db4b2a2611801cf549a5b267b8284fa5",
+      "skillPath": "skills/gsap-core/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-frameworks": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "25f2f1f85c3d7a6431623c50e894af58213cc96d4e6660564be80ca011b883f6",
+      "skillPath": "skills/gsap-frameworks/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-performance": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "4dd4382cad329927a248fbe55c426901f2bf4f5c598db6ef5ec38c19861b829f",
+      "skillPath": "skills/gsap-performance/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-plugins": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "328b52a98e9704c0349ba2cee23a6a92376c06b6b1fd3e60e5c20395b55e25e8",
+      "skillPath": "skills/gsap-plugins/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-react": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "35fd08f2cbfc945f1a8cdd39e232882a19e27781a4043ee1bc71f65432f03389",
+      "skillPath": "skills/gsap-react/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-scrolltrigger": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "c29c5a0fb1506a7f577fe68282eafc6df14b8d2b8ecd24f1f05836f5a0957b67",
+      "skillPath": "skills/gsap-scrolltrigger/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-timeline": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "622140f48b7aa6bcf2f4d4c050b8fa20effa533688a1650854f5ffc1be169a0b",
+      "skillPath": "skills/gsap-timeline/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-utils": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "d05b56284eea0118d481b8c673aff27cae66199282995bfe78315785f561002d",
+      "skillPath": "skills/gsap-utils/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "improve-animations": {
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "computedHash": "07f4fecb0a4b2de6dd90754ce566ed6251536846748c2a7441dd66bc37c50014",
+      "skillPath": "skills/improve-animations/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "mobile-native": {
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "computedHash": "6f92ddd89e79fea825c1ad99fccb9eba5fb031bf9f492f55ed0bf700bc8db0c9",
+      "skillPath": "skills/mobile-native/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

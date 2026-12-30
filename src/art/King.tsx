@@ -1,7 +1,8 @@
 import type { SVGProps } from 'react'
 import { INK, Part } from './Part'
+import { CrownShape } from './SvgCrown'
 
-const CREAM = '#FFF6E5', EMBER = '#FF5A1F', GOLD = '#FFC145', CRIMSON = '#E8255B', SKIN = '#F4B183'
+const CREAM = '#FFF6E5', EMBER = '#FF5A1F', GOLD = '#FFC145', CRIMSON = '#E8255B', SKIN = '#F4B183', HAIR = '#3E2723'
 
 const rays = Array.from({ length: 18 }, (_, i) => {
   const a = (i / 18) * Math.PI * 2, b = a + Math.PI / 18, r = 620
@@ -29,6 +30,37 @@ function Fist({ x, y, tilt, flip, ring }: { x: number; y: number; tilt: number; 
       ))}
       {ring && <Part fill={GOLD} w={4} dx={0} dy={0} d="M-8 3h11v23h-11z" />}
     </g>
+  )
+}
+
+function KingFace() {
+  return (
+    <>
+      {/* head */}
+      <Part fill={SKIN} d="M206 420h88v56c-14 20-74 20-88 0v-56Z" />
+      <Part fill={SKIN} d="M142 300c-24-10-34 10-28 34 5 20 20 32 38 24l-10-58ZM358 300c24-10 34 10 28 34-5 20-20 32-38 24l10-58Z" />
+      <Part fill={SKIN} w={6} d="M144 252c0-70 40-108 106-108s106 38 106 108v72c0 74-44 122-106 122s-106-48-106-122v-72Z" />
+      {/* short hair with a high forehead and a few curls in front */}
+      <Part fill={HAIR} d="M141 306c-14-88 10-164 109-166 99 2 123 78 109 166-9-8-13-24-15-46-3-30-14-52-34-62-14 8-22 2-30 10-10-8-20 4-30-4-10 8-20-4-30 4-10-8-18-2-30-10-20 10-31 32-34 62-2 22-6 38-15 46Z" />
+      <path d="M222 194c-8 12 8 18 10 6m10-2c-6 14 12 16 12 2m12-4c-4 14 12 14 12 2" stroke={HAIR} strokeWidth="6" fill="none" strokeLinecap="round" />
+      {/* short full beard, open cheeks */}
+      <Part fill={HAIR} w={6} d="M141 296c10 14 14 34 18 56 6 18 18 22 32 14 16-14 36-20 59-20s43 6 59 20c14 8 26 4 32-14 4-22 8-42 18-56 4 104-30 160-109 160S137 400 141 296Z" />
+      {/* the big grin */}
+      <Part fill="#7A1F2E" d="M190 372c34-12 86-12 120 0-4 38-28 58-60 58s-56-20-60-58Z" />
+      <path d="M197 374c32-9 74-9 106 0-2 12-6 18-10 21-26 6-60 6-86 0-4-3-8-9-10-21Z" fill={CREAM} />
+      <path d="M228 369v28m22-29v30m22-29v28" stroke={INK} strokeWidth="2.5" opacity=".55" />
+      <path d="M222 420c16-12 40-12 56 0-16 12-40 12-56 0Z" fill={CRIMSON} />
+      <Part fill={HAIR} d="M250 350c-24-8-52-4-70 20 22-2 46-6 70-6s48 4 70 6c-18-24-46-28-70-20Z" />
+      {/* happy, slightly squinting eyes */}
+      <Part fill="#fff" w={4} dx={0} dy={0} d="M176 290c8-18 40-20 48 0-10 9-38 10-48 0ZM276 290c8-20 40-18 48 0-10 10-38 9-48 0Z" />
+      <circle cx="202" cy="286" r="9.5" fill="#4A2A1A" /><circle cx="298" cy="286" r="9.5" fill="#4A2A1A" />
+      <circle cx="205" cy="282" r="3" fill="#fff" /><circle cx="301" cy="282" r="3" fill="#fff" />
+      <path d="M182 303c10 6 26 6 36 0m64 0c10 6 26 6 36 0" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" opacity=".6" />
+      <path d="M168 266c12-20 40-22 58-8M274 258c18-14 46-12 58 8" stroke={HAIR} strokeWidth="14" fill="none" strokeLinecap="round" />
+      <path d="M212 236c24-6 52-6 76 0" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" opacity=".45" />
+      <Part fill="#EE9C6C" d="M244 286c-2 20-22 32-15 44 6 9 36 9 42 0 7-12-13-24-15-44" />
+      <circle cx="176" cy="326" r="14" fill={CRIMSON} opacity=".35" /><circle cx="324" cy="326" r="14" fill={CRIMSON} opacity=".35" />
+    </>
   )
 }
 
@@ -67,25 +99,7 @@ export function KingFigure() {
       <Part fill={CREAM} w={6} d="M388 512c14-14 6-34-14-36-4-18-26-24-40-14-10-14-28-14-36-2l-14 34c12 14 26 16 36 10 8 16 28 18 38 8 8 10 22 10 30 0Z" />
       <path d="m140 486 5 13m28-24 4 13m183-2-5 13m-28-24-4 13" stroke={INK} strokeWidth="8" strokeLinecap="round" />
 
-      {/* head */}
-      <Part fill={SKIN} d="M206 420h88v56c-14 20-74 20-88 0v-56Z" />
-      <Part fill={SKIN} d="M142 300c-24-10-34 10-28 34 5 20 20 32 38 24l-10-58ZM358 300c24-10 34 10 28 34-5 20-20 32-38 24l10-58Z" />
-      <Part fill={SKIN} w={6} d="M144 252c0-70 40-108 106-108s106 38 106 108v72c0 74-44 122-106 122s-106-48-106-122v-72Z" />
-      {/* hair */}
-      <Part fill="#3B2033" d="M138 290c-12-72 8-150 112-152 104 2 124 80 112 152-14-8-20-30-22-54-20 6-34-2-42-16-16 18-52 22-76 4-14 16-34 22-60 12-2 24-10 46-24 54Z" />
-      {/* beard */}
-      <Part fill="#3B2033" w={6} d="M138 300c10 22 20 44 40 48 22 4 40-18 72-18s50 22 72 18c20-4 30-26 40-48 8 104-34 172-112 172S130 404 138 300Z" />
-      {/* grin */}
-      <Part fill={CREAM} d="M196 370c30 10 78 10 108 0 0 36-22 54-54 54s-54-18-54-54Z" />
-      <path d="M200 388c32 8 68 8 100 0M230 376l1 46m38-46-1 46" stroke={INK} strokeWidth="3" fill="none" />
-      <Part fill="#3B2033" d="M250 350c-22-12-58-4-74 18 26 6 56 6 74-2 18 8 48 8 74 2-16-22-52-30-74-18Z" />
-      {/* eyes: one open, one winking */}
-      <Part fill="#fff" w={4} dx={0} dy={0} d="M178 288c4-20 40-20 44 0-4 16-40 16-44 0Z" />
-      <circle cx="204" cy="286" r="9" fill={INK} /><circle cx="207" cy="282" r="3" fill="#fff" />
-      <path d="M280 290c10-16 34-16 44 0M326 282l10-6M328 291l12 0" stroke={INK} strokeWidth="6" fill="none" strokeLinecap="round" />
-      <path d="M172 262c12-18 36-20 52-8M276 250c18-14 40-10 52 6" stroke="#3B2033" strokeWidth="13" fill="none" strokeLinecap="round" />
-      <Part fill="#EE9C6C" d="M246 288c-4 18-20 30-14 42 6 10 32 10 38 0 5-12-12-24-14-42" />
-      <circle cx="174" cy="326" r="15" fill={CRIMSON} opacity=".35" /><circle cx="326" cy="326" r="15" fill={CRIMSON} opacity=".35" />
+      <KingFace />
 
       {/* bow tie */}
       <Part fill={EMBER} d="M250 492c-18-20-46-26-56-18-6 16-6 38 0 54 12 8 38 0 56-20 18 20 44 28 56 20 6-16 6-38 0-54-10-8-38-2-56 18Z" />
@@ -121,6 +135,16 @@ export function King(props: SVGProps<SVGSVGElement>) {
       <path d="M92 26h348a34 34 0 0 1 34 34v490c-30 0-58 24-58 58v66H60a34 34 0 0 1-34-34V150c36 0 66-28 66-62V26Z" fill="none" stroke={INK} strokeWidth="6" />
       <Index />
       <g transform="rotate(180 250 350)"><Index /></g>
+    </svg>
+  )
+}
+
+/** Just the head, for car seats and small places. */
+export function KingHead(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="104 34 292 440" role="img" aria-label="נדב NadiBuddy" {...props}>
+      <KingFace />
+      <g transform="translate(120 28) scale(1)"><CrownShape /></g>
     </svg>
   )
 }

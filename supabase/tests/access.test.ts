@@ -1,0 +1,110 @@
+import type { PGlite } from '@electric-sql/pglite'
+import { beforeAll, describe, expect, test } from 'vitest'
+import { DIFFERENT_NAME, SAME_NAME } from '../../src/lib/names.cases'
+import { device, freshDb, INVITE, SECOND, seedSql } from './db'
+
+let db: PGlite
+beforeAll(async () => { db = await freshDb() }, 60_000)
+
+const TABLES = ['members', 'party', 'rides', 'ride_passengers', 'ride_notices', 'shopping_items', 'gear_items', 'expenses', 'expense_participants', 'repayments', 'member_devices']
+
+test('the seed is complete and safe to run twice', async () => {
+  for (let i = 0; i < 2; i++) {
+    await db.exec(seedSql)
+    expect((await db.query('select count(*)::int n, count(distinct category)::int c from public.shopping_items')).rows).toEqual([{ n: 67, c: 7 }])
+  }
+})
+
+test.each(SAME_NAME)('SQL: %j is %j', async (a, b) => {
+  expect((await db.query('select lower(public.clean_name($1)) = lower(public.clean_name($2)) same', [a, b])).rows).toEqual([{ same: true }])
+})
+test.each(DIFFERENT_NAME)('SQL: %j is not %j', async (a, b) => {
+  expect((await db.query('select lower(public.clean_name($1)) = lower(public.clean_name($2)) same', [a, b])).rows).toEqual([{ same: false }])
+})
+
+describe('joining', () => {
+  test('outsiders see nothing', async () => {
+    const outsider = await device(db)
+    for (const t of TABLES) expect(await outsider.as(`select * from public.${t}`), t).toEqual([])
+    await expect(outsider.as('select * from public.list_cards($1)', ['nope'])).rejects.toThrow('bad_invite')
+    await expect(outsider.as('select public.join_party($1, $2)', ['nope', 'x'])).rejects.toThrow('bad_invite')
+    await expect(outsider.as('select public.get_invite_code()')).rejects.toThrow('not_a_member')
+    await expect(outsider.as('select * from private.admins')).rejects.toThrow(/permission denied/)
+    await expect(outsider.as('select private.lock_ride(null)')).rejects.toThrow(/permission denied/)
+  })
+  test('one name is one member', async () => {
+    const dani = await device(db, 'דני כהן')
+    await expect(device(db, '  דני   כהן\u200F')).rejects.toThrow('name_taken')
+    const phone2 = await device(db)
+    await phone2.as('select public.claim_member($1, $2)', [INVITE, dani.id])
+    expect(await phone2.as('select public.whoami() w')).toEqual([{ w: { member_id: dani.id, is_admin: false } }])
+    expect(await dani.as('select public.join_party($1, $2) id', [INVITE, 'someone else'])).toEqual([{ id: dani.id }])
+  })
+  test('the groom cannot join', async () => {
+    await expect(device(db, 'נדב  nadibuddy')).rejects.toThrow('groom_name')
+  })
+  test('a protected card needs its own code, and members cannot tell why', async () => {
+    const boss = await device(db, 'Protected')
+    await db.query('insert into private.admins values ($1)', [boss.id])
+    const other = await device(db)
+    await expect(other.as('select public.claim_member($1, $2)', [INVITE, boss.id])).rejects.toThrow('already_connected')
+    await expect(other.as('select public.claim_member($1, null, $2)', [INVITE, 'wrong'])).rejects.toThrow('bad_invite')
+    await other.as('select public.claim_member($1, null, $2)', [INVITE, SECOND])
+    expect(await other.as('select public.whoami() w')).toEqual([{ w: { member_id: boss.id, is_admin: true } }])
+    const member = await device(db, 'Curious')
+    expect(Object.keys((await member.as('select * from public.members limit 1'))[0]!)).toEqual(['id', 'display_name', 'name_key', 'color', 'accessory', 'created_at'])
+    await expect(member.as('select public.remove_member($1)', [boss.id])).rejects.toThrow('not_allowed')
+    expect(await member.as("update public.party set location_name = 'x' returning id")).toEqual([])
+    expect(await member.as("update public.members set display_name = 'x' where id = $1 returning id", [boss.id])).toEqual([])
+  })
+})
+
+test('groom photos: members only', async () => {
+  await db.exec("insert into storage.objects (bucket_id, name) values ('groom', '1.webp')")
+  const member = await device(db, 'Viewer'), outsider = await device(db)
+  expect(await member.as('select name from storage.objects')).toHaveLength(1)
+  expect(await outsider.as('select name from storage.objects')).toEqual([])
+  await expect(member.as("insert into storage.objects (bucket_id, name) values ('groom', 'x')")).rejects.toThrow(/row-level security/)
+})
+
+describe('writes', () => {
+  test('retrying an expense keeps one row, and only its author can change it', async () => {
+    const a = await device(db, 'Payer'), b = await device(db, 'Other')
+    const save = 'select public.save_expense($1, $2, $3, $4, $5, $6)'
+    const id = '11111111-1111-4111-8111-111111111111'
+    await a.as(save, [id, 'גחלים', 9000, a.id, 'custom', [a.id, b.id]])
+    await a.as(save, [id, 'גחלים', 9000, a.id, 'custom', [a.id, b.id]])
+    expect(await b.as('select count(*)::int n from public.expenses')).toEqual([{ n: 1 }])
+    expect(await b.as('select count(*)::int n from public.expense_participants')).toEqual([{ n: 2 }])
+    await expect(b.as(save, [id, 'גחלים', 1, a.id, 'everyone', []])).rejects.toThrow('not_allowed')
+    await expect(b.as('select public.delete_expense($1)', [id])).rejects.toThrow('not_allowed')
+    await expect(a.as(save, ['11111111-1111-4111-8111-111111111112', 'x', 5, a.id, 'custom', []])).rejects.toThrow('no_participants')
+    await expect(b.as('insert into public.expenses (id, title, amount_agorot, payer_id, created_by) values (gen_random_uuid(), $1, 1, $2, $2)', ['x', b.id])).rejects.toThrow(/permission denied/)
+  })
+  test('repayments only between me and someone else', async () => {
+    const a = await device(db, 'R1'), b = await device(db, 'R2'), c = await device(db, 'R3')
+    const add = 'insert into public.repayments (id, from_member, to_member, amount_agorot) values (gen_random_uuid(), $1, $2, 100)'
+    await a.as(add, [a.id, b.id])
+    await expect(c.as(add, [a.id, b.id])).rejects.toThrow(/row-level security/)
+    expect(await c.as('delete from public.repayments returning id')).toEqual([])
+    expect(await b.as('delete from public.repayments returning id')).toHaveLength(1)
+  })
+  test('claims cannot be stolen or forged, and checks record the buyer', async () => {
+    const a = await device(db, 'S1'), b = await device(db, 'S2')
+    const id = (await a.as<{ id: string }>('select id from public.shopping_items order by sort limit 1'))[0]!.id
+    await a.as('update public.shopping_items set claimed_by = $2 where id = $1', [id, b.id])
+    expect(await b.as('select claimed_by from public.shopping_items where id = $1', [id])).toEqual([{ claimed_by: a.id }])
+    await expect(b.as('update public.shopping_items set claimed_by = $2 where id = $1', [id, b.id])).rejects.toThrow('already_claimed')
+    await b.as('update public.shopping_items set checked = true where id = $1', [id])
+    expect(await b.as('select bought_by, claimed_by from public.shopping_items where id = $1', [id])).toEqual([{ bought_by: b.id, claimed_by: null }])
+  })
+  test('gear: mine or unclaimed only', async () => {
+    const a = await device(db, 'G1'), b = await device(db, 'G2')
+    const [mine] = await a.as<{ id: string }>("insert into public.gear_items (owner_id, name) values ($1, 'רמקול') returning id", [a.id])
+    expect(await b.as("update public.gear_items set name = 'x' where id = $1 returning id", [mine!.id])).toEqual([])
+    const [open] = await a.as<{ id: string }>("insert into public.gear_items (name) values ('צידנית') returning id")
+    expect(await b.as('update public.gear_items set owner_id = $2 where id = $1 and owner_id is null returning id', [open!.id, b.id])).toHaveLength(1)
+    expect(await a.as('update public.gear_items set owner_id = $2 where id = $1 and owner_id is null returning id', [open!.id, a.id])).toEqual([])
+    await expect(b.as("insert into public.gear_items (owner_id, name) values ($1, 'x')", [a.id])).rejects.toThrow(/row-level security/)
+  })
+})

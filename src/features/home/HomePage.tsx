@@ -1,11 +1,64 @@
+import { useState } from 'react'
+import { useMembers, type Member } from '@/data/members'
+import { inviteLink, useExtras, useMe } from '@/data/session'
+import type { AppError } from '@/data/errors'
+import { useTable } from '@/data/store'
+import { formatDate, whatsappUrl } from '@/lib/format'
+import { Button } from '@/ui/bits'
+import { Icon } from '@/ui/icons'
+import { PersonCard } from '@/ui/PersonCard'
+import { toast } from '@/ui/toast'
 import { Countdown } from './Countdown'
 import { Hero } from './Hero'
+import { PartySheet } from './PartySheet'
+import { ProfileSheet } from './ProfileSheet'
+import { Tiles } from './Tiles'
 
 export function HomePage() {
+  const me = useMe(), extras = useExtras(), members = useMembers()
+  const party = useTable('party').rows[0]
+  const [picked, setPicked] = useState<Member | null>(null)
+  const [editing, setEditing] = useState(false)
+  const share = async () => {
+    // Opened before the request so phones don't block the new window.
+    const tab = window.open('', '_blank')
+    try {
+      const url = whatsappUrl(`יש קלף עם השם שלך בחפיסה של נדב NadiBuddy 🔥\nלוחצים, כותבים שם, ובפנים:\n${await inviteLink()}`)
+      if (tab) { tab.opener = null; tab.location.href = url } else window.location.href = url
+    } catch (e) { tab?.close(); toast((e as AppError).message, { tone: 'bad' }) }
+  }
   return (
     <>
       <Hero />
-      <div className="mt-10 lg:max-w-xl"><Countdown startsAt={null} /></div>
+      <div className="mt-10 grid gap-x-14 gap-y-12 lg:grid-cols-2">
+        <div>
+          <Countdown startsAt={party?.starts_at ?? null} />
+          {(party?.starts_at || party?.location_name) && (
+            <div className="mt-6 space-y-1 text-xl font-medium">
+              {party.starts_at && <p>{formatDate(party.starts_at)}</p>}
+              {party.location_name && <p><bdi>{party.location_name}</bdi></p>}
+              {party.location_url && <a href={party.location_url} target="_blank" rel="noreferrer noopener" className="btn btn-gold mt-3"><Icon name="pin" />לנווט לשם</a>}
+            </div>
+          )}
+          {extras && party && <><Button tone="ghost" className="mt-5" onClick={() => setEditing(true)}><Icon name="pencil" />לעדכן מתי ואיפה</Button><PartySheet party={party} open={editing} onClose={() => setEditing(false)} /></>}
+        </div>
+        <Tiles />
+      </div>
+      <section className="mt-14">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="text-6xl">החפיסה</h2>
+          <Button tone="gold" onClick={share}><Icon name="share" />לצרף עוד קלף</Button>
+        </div>
+        <ul className="deck">
+          {members.map((m, i) => (
+            <li key={m.id} style={{ rotate: `${((i * 7) % 5) - 2}deg` }}>
+              <button type="button" onClick={() => setPicked(m)} aria-label={m.id === me ? `${m.display_name}, הקלף שלך. לעריכה` : m.display_name}><PersonCard member={m} /></button>
+              {m.id === me && <span className="mt-2 block text-center text-sm font-semibold text-gold">זה הקלף שלך</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <ProfileSheet member={picked} onClose={() => setPicked(null)} />
     </>
   )
 }
