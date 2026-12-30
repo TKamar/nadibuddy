@@ -1,0 +1,14 @@
+node_modules
+dist
+*.local
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.claude/skills/
+.claude/settings.local.json
+docs/superpowers/
+.playwright-mcp/
+.shots/
+supabase/.temp/
+.DS_Store
