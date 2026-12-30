@@ -67,6 +67,20 @@ test('cards can be added for others, but not by just anyone', async () => {
   await db.query('delete from private.admins where member_id = $1', [boss.id])
 })
 
+test('the join screen shows photos to invite holders only', async () => {
+  const a = await device(db, 'Photo owner'), stranger = await device(db), path = `${a.id}/00000000-0000-4000-8000-00000000abcd.jpg`
+  await a.as("insert into storage.objects (bucket_id, name) values ('faces', $1)", [path])
+  await a.as('update public.members set photo = $1 where id = $2', [path, a.id])
+  const seen = async (headers: string) => {
+    await db.query("select set_config('request.headers', $1, false)", [headers])
+    try { return (await stranger.as("select name from storage.objects where bucket_id = 'faces' and name = $1", [path])).length } finally { await db.query("select set_config('request.headers', '', false)") }
+  }
+  expect([await seen(''), await seen('{}'), await seen('{"x-invite":"nope"}'), await seen(JSON.stringify({ 'x-invite': INVITE }))]).toEqual([0, 0, 0, 1])
+  expect(await stranger.as('select photo from public.list_deck($1) where id = $2', [INVITE, a.id])).toEqual([{ photo: path }])
+  await expect(stranger.as('select * from public.list_deck($1)', ['nope'])).rejects.toThrow('bad_invite')
+  await db.query('delete from storage.objects where name = $1', [path])
+})
+
 test('signing out unlinks this device only, and it can open another card', async () => {
   const a = await device(db, 'Out A'), b = await device(db, 'Out B'), phone2 = await device(db)
   await open(phone2, a.id, PIN)

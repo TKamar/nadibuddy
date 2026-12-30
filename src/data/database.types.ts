@@ -497,6 +497,7 @@ export type Database = {
         Returns: undefined
       }
       leave_ride: { Args: Record<PropertyKey, never>; Returns: undefined }
+      list_deck: { Args: { p_invite_code: string }; Returns: { accessory: string; color: string; display_name: string; id: string; photo: string | null }[] }
       list_cards: {
         Args: { p_invite_code: string }
         Returns: {

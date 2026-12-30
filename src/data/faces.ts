@@ -23,6 +23,16 @@ function show(id: string, path: string, blob: Blob) {
 /** Only reads what is already here, so it is safe before joining. */
 export const useFacePhoto = (id: string): string | undefined => useSyncExternalStore(subscribe, () => faces.get(id)?.url)
 
+/** Photos for the join screen, before this device belongs to a member. The invite code is the ticket. */
+export function showDeckFaces(cards: { id: string; photo?: string | null }[], code: string) {
+  for (const { id, photo } of cards) {
+    if (!photo) { if (faces.delete(id)) tell(); continue }
+    if (faces.get(id)?.path === photo) continue
+    void fetch(`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/authenticated/faces/${photo}`, { headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, 'x-invite': code } })
+      .then(async (r) => { if (r.ok) show(id, photo, await r.blob()) }, () => undefined) // the drawn face stays
+  }
+}
+
 /** Keeps the photos in step with the members table. Mount once. */
 export function useFaceSync() {
   const { rows } = useTable('members')

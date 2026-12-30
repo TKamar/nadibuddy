@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { cleanName } from '@/lib/names'
 import { supabase } from './client'
 import { call, type AppError } from './errors'
+import { showDeckFaces } from './faces'
 import { forgetEverything } from './store'
 
 export type Session =
@@ -10,7 +11,7 @@ export type Session =
   | { state: 'unreachable' }
   | { state: 'member'; memberId: string; extras: boolean }
 
-export type CardInfo = { id: string; display_name: string; color: string; accessory: string }
+export type CardInfo = { id: string; display_name: string; color: string; accessory: string; photo?: string | null }
 
 const KEY = 'nb-me-v1'
 let session: Session = { state: 'checking' }
@@ -61,7 +62,11 @@ async function ensureDevice() {
   if (!data.session) await call(supabase.auth.signInAnonymously())
 }
 
-export const listCards = (code: string) => call(supabase.rpc('list_cards', { p_invite_code: code })) as Promise<CardInfo[]>
+export async function listCards(code: string): Promise<CardInfo[]> {
+  const cards = (await call(supabase.rpc('list_deck', { p_invite_code: code }))) as CardInfo[]
+  showDeckFaces(cards, code)
+  return cards
+}
 
 /** These link the device but don't open the app; call refreshSession() when the reveal is done. */
 export async function joinAs(code: string, name: string, pin: string): Promise<string> {
