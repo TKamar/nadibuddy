@@ -52,7 +52,7 @@ describe('joining', () => {
     await other.as('select public.claim_member($1, null, $2)', [INVITE, SECOND])
     expect(await other.as('select public.whoami() w')).toEqual([{ w: { member_id: boss.id, is_admin: true } }])
     const member = await device(db, 'Curious')
-    expect(Object.keys((await member.as('select * from public.members limit 1'))[0]!)).toEqual(['id', 'display_name', 'name_key', 'color', 'accessory', 'created_at'])
+    expect(Object.keys((await member.as('select * from public.members limit 1'))[0]!)).toEqual(['id', 'display_name', 'name_key', 'color', 'accessory'])
     await expect(member.as('select public.remove_member($1)', [boss.id])).rejects.toThrow('not_allowed')
     expect(await member.as("update public.party set location_name = 'x' returning id")).toEqual([])
     expect(await member.as("update public.members set display_name = 'x' where id = $1 returning id", [boss.id])).toEqual([])

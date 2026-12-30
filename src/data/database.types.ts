@@ -177,7 +177,6 @@ export type Database = {
         Row: {
           accessory: string
           color: string
-          created_at: string
           display_name: string
           id: string
           name_key: string | null
@@ -186,7 +185,6 @@ export type Database = {
         Insert: {
           accessory?: string
           color?: string
-          created_at?: string
           display_name: string
           id?: string
           name_key?: never
@@ -194,7 +192,6 @@ export type Database = {
         Update: {
           accessory?: string
           color?: string
-          created_at?: string
           display_name?: string
           id?: string
           name_key?: never
