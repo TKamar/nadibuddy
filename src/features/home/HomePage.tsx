@@ -30,8 +30,8 @@ export function HomePage() {
   return (
     <>
       <Hero />
-      <div className="mt-10 grid gap-x-14 gap-y-12 lg:grid-cols-2">
-        <div>
+      <div className="home-grid">
+        <div className="home-when">
           <Countdown startsAt={party?.starts_at ?? null} />
           {(party?.starts_at || party?.location_name) && (
             <div className="mt-6 space-y-1 text-xl font-medium">
@@ -42,9 +42,8 @@ export function HomePage() {
           )}
           {extras && party && <><Button tone="ghost" className="mt-5" onClick={() => setEditing(true)}><Icon name="pencil" />לעדכן מתי ואיפה</Button><PartySheet party={party} open={editing} onClose={() => setEditing(false)} /></>}
         </div>
-        <Tiles />
-      </div>
-      <section className="mt-14">
+        <div className="home-tiles"><Tiles /></div>
+      <section className="home-deck">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <h2 className="text-6xl">החפיסה</h2>
           <Button tone="gold" onClick={share}><Icon name="share" />לצרף עוד קלף</Button>
@@ -58,6 +57,7 @@ export function HomePage() {
           ))}
         </ul>
       </section>
+      </div>
       <ProfileSheet member={picked} onClose={() => setPicked(null)} />
     </>
   )
