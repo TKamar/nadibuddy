@@ -3,7 +3,7 @@ import { Embers } from '@/art/Embers'
 import { startCheckQueue } from '@/data/shopping'
 import { useFaceSync } from '@/data/faces'
 import { startSync, useTable } from '@/data/store'
-import { refreshSession, useSession } from '@/data/session'
+import { knownDoor, refreshSession, useSession } from '@/data/session'
 import { HomePage } from '@/features/home/HomePage'
 import { JoinPage } from '@/features/join/JoinPage'
 import { LockedPage, UnreachablePage } from '@/features/join/LockedPage'
@@ -45,6 +45,7 @@ export function App() {
   const [invite, setInvite] = useState(route.page === 'join' ? route : null)
   useEffect(() => { void refreshSession() }, [])
   useEffect(() => { if (route.page === 'join') setInvite(route) }, [route.page === 'join' && route.code + (route.adminCode ?? '')]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [door] = useState(knownDoor)
   const alreadyIn = session.state === 'member' && !!invite && !invite.adminCode
   useEffect(() => { if (alreadyIn) { setInvite(null); clearCodesFromUrl() } }, [alreadyIn])
 
@@ -52,6 +53,6 @@ export function App() {
   if (session.state === 'checking') content = <main className="page"><Dealing /></main>
   else if (invite && !alreadyIn) content = <main className="page"><JoinPage code={invite.code} {...(invite.adminCode && { secondCode: invite.adminCode })} onDone={() => setInvite(null)} /></main>
   else if (session.state === 'member') content = <MemberApp page={route.page === 'join' ? 'home' : route.page} />
-  else content = <main className="page">{session.state === 'unreachable' ? <UnreachablePage /> : <LockedPage />}</main>
+  else content = <main className="page">{session.state === 'unreachable' ? <UnreachablePage /> : door ? <JoinPage code={door} onDone={() => undefined} /> : <LockedPage />}</main>
   return <><div className="night" /><Embers />{content}<ConfirmHost /><Toaster /></>
 }

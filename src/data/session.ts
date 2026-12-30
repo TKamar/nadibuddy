@@ -40,10 +40,20 @@ export async function refreshSession() {
     if (!who) { localStorage.removeItem(KEY); forgetEverything(); return set({ state: 'outsider' }) }
     const next: Session = { state: 'member', memberId: who.member_id, extras: who.is_admin }
     localStorage.setItem(KEY, JSON.stringify(next))
+    void rememberDoor().catch(() => undefined)
     if (session.state !== 'member' || session.memberId !== next.memberId || session.extras !== next.extras) set(next)
   } catch (e) {
     if (session.state !== 'member') set({ state: (e as AppError).offline ? 'unreachable' : 'outsider' })
   }
+}
+
+/** A device that was once inside keeps the way back to the sign-in screen, without needing the link again. */
+const DOOR = 'nb-door-v1'
+export const knownDoor = () => { try { return localStorage.getItem(DOOR) } catch { return null } }
+export const forgetDoor = () => { try { localStorage.removeItem(DOOR) } catch { /* nothing was kept */ } }
+async function rememberDoor() {
+  const code = await call(supabase.rpc('get_invite_code'))
+  if (code) localStorage.setItem(DOOR, code)
 }
 
 async function ensureDevice() {
@@ -67,12 +77,26 @@ export async function claimCard(code: string, memberId: string, pin: string): Pr
   throw { code: r.error ?? 'wrong_pin', message, offline: false } satisfies AppError
 }
 /** Sets my own code, or a new one for the given member. */
-export const setPin = (pin: string, memberId?: string) => call(supabase.rpc('set_pin', { p_pin: pin, ...(memberId && { p_member_id: memberId }) }))
+export async function setPin(pin: string, memberId?: string) {
+  await call(supabase.rpc('set_pin', { p_pin: pin, ...(memberId && { p_member_id: memberId }) }))
+  if (!memberId) setHasPin(true)
+}
+/** Whether I have chosen a code; null until known. Only cards from before codes existed lack one. */
+let hasPin: boolean | null = null
+const setHasPin = (v: boolean | null) => { hasPin = v; listeners.forEach((l) => l()) }
+export const useHasPin = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l) } }, () => hasPin)
+export const checkHasPin = () => call(supabase.rpc('has_pin')).then((v) => setHasPin(v as boolean), () => undefined)
 export async function claimWithCode(code: string, secondCode: string): Promise<string> {
   await ensureDevice()
   return (await call(supabase.rpc('claim_member', { p_invite_code: code, p_admin_code: secondCode }))) as string
 }
-export async function inviteLink(): Promise<string> {
-  const code = await call(supabase.rpc('get_invite_code'))
-  return `${window.location.origin}${import.meta.env.BASE_URL}#/join/${code}`
+/** Signs this device out and starts again at the first screen, where any card can be opened with its code. */
+export async function signOut() {
+  await rememberDoor() // only members may ask for it, so before leaving
+  await call(supabase.rpc('leave_card'))
+  localStorage.removeItem(KEY)
+  localStorage.removeItem('nb-shop-checks-v1') // unsent shopping ticks belong to the card that was here
+  forgetEverything()
+  window.history.replaceState(null, '', `${window.location.pathname}#/`)
+  window.location.reload()
 }

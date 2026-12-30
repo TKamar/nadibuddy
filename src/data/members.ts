@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
+import { cleanName } from '@/lib/names'
 import { supabase } from './client'
-import { optimistic, useTable, type Row } from './store'
+import { call } from './errors'
+import { optimistic, refetch, useTable, type Row } from './store'
 
 export type Member = Row<'members'>
 
@@ -24,6 +26,12 @@ export function useCrownedDriver(): string | null {
 export const updateMember = (id: string, change: Partial<Pick<Member, 'display_name' | 'color' | 'accessory' | 'photo'>>) =>
   optimistic({ members: (rows) => rows.map((m) => (m.id === id ? { ...m, ...change } : m)) }, () => supabase.from('members').update(change).eq('id', id).select('id').single(),
     { quiet: (e) => e.code === '23505' })
+
+/** Adds a card for someone else. The server decides who may. */
+export async function addMember(name: string, pin: string) {
+  await call(supabase.rpc('add_member', { p_display_name: cleanName(name), p_pin: pin }))
+  await refetch('members')
+}
 
 export async function removeMember({ id, photo }: Member) {
   const err = await optimistic({ members: (rows) => rows.filter((m) => m.id !== id) }, () => supabase.rpc('remove_member', { p_member_id: id }))

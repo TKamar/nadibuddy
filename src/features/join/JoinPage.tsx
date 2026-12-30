@@ -3,7 +3,7 @@ import { clearCodesFromUrl } from '@/app/router'
 import { CardBack } from '@/art/CardBack'
 import { LockedDoor } from '@/art/Scenes'
 import type { AppError } from '@/data/errors'
-import { claimCard, claimWithCode, joinAs, listCards, refreshSession, type CardInfo } from '@/data/session'
+import { claimCard, claimWithCode, forgetDoor, joinAs, listCards, refreshSession, type CardInfo } from '@/data/session'
 import { nameKey } from '@/lib/names'
 import { Button, Scene } from '@/ui/bits'
 import { gsap, prefersCalm, useGSAP } from '@/ui/motion'
@@ -33,7 +33,7 @@ export function JoinPage({ code, secondCode, onDone }: { code: string; secondCod
         setMine((await listCards(code)).find((c) => c.id === id) ?? null)
       } else setCards(await listCards(code))
       setFatal(null)
-    } catch (e) { setFatal(e as AppError) }
+    } catch (e) { if ((e as AppError).code === 'bad_invite') forgetDoor(); setFatal(e as AppError) }
   }
   useEffect(() => { void load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 

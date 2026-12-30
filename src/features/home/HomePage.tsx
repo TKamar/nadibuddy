@@ -1,13 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMembers } from '@/data/members'
-import { inviteLink, useExtras, useMe } from '@/data/session'
-import type { AppError } from '@/data/errors'
+import { checkHasPin, useExtras, useHasPin, useMe } from '@/data/session'
 import { useTable } from '@/data/store'
-import { formatDate, whatsappUrl } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import { Button } from '@/ui/bits'
 import { Icon } from '@/ui/icons'
 import { PersonCard } from '@/ui/PersonCard'
-import { toast } from '@/ui/toast'
+import { AddCardSheet } from './AddCardSheet'
 import { Countdown } from './Countdown'
 import { Hero } from './Hero'
 import { PartySheet } from './PartySheet'
@@ -20,17 +19,18 @@ export function HomePage() {
   const [pickedId, setPicked] = useState<string | null>(null)
   const picked = members.find((m) => m.id === pickedId) ?? null
   const [editing, setEditing] = useState(false)
-  const share = async () => {
-    // Opened before the request so phones don't block the new window.
-    const tab = window.open('', '_blank')
-    try {
-      const url = whatsappUrl(`יש קלף עם השם שלך בחפיסה של נדב NadiBuddy 🔥\nלוחצים, כותבים שם, ובפנים:\n${await inviteLink()}`)
-      if (tab) { tab.opener = null; tab.location.href = url } else window.location.href = url
-    } catch (e) { tab?.close(); toast((e as AppError).message, { tone: 'bad' }) }
-  }
+  const [adding, setAdding] = useState(false)
+  const hasPin = useHasPin()
+  useEffect(() => { void checkHasPin() }, [])
   return (
     <>
       <Hero />
+      {hasPin === false && (
+        <section className="paper on-cream mt-6 flex flex-wrap items-center justify-between gap-4 p-4">
+          <p className="min-w-0 flex-1 basis-52 leading-tight"><strong className="block font-poster text-3xl leading-none">עוד אין לך קוד אישי</strong>בלי 4 ספרות אי אפשר לחזור לקלף מטלפון אחר.</p>
+          <Button onClick={() => setPicked(me)}>לבחור קוד</Button>
+        </section>
+      )}
       <div className="home-grid">
         <div className="home-when">
           <Countdown startsAt={party?.starts_at ?? null} />
@@ -47,7 +47,7 @@ export function HomePage() {
       <section className="home-deck">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <h2 className="text-6xl">החפיסה</h2>
-          <Button tone="gold" onClick={share}><Icon name="share" />לצרף עוד קלף</Button>
+          {extras && <Button tone="gold" onClick={() => setAdding(true)}><Icon name="plus" />להוסיף קלף</Button>}
         </div>
         <ul className="deck">
           {members.map((m, i) => (
@@ -59,6 +59,7 @@ export function HomePage() {
         </ul>
       </section>
       </div>
+      {extras && <AddCardSheet open={adding} onClose={() => setAdding(false)} />}
       <ProfileSheet member={picked} onClose={() => setPicked(null)} />
     </>
   )

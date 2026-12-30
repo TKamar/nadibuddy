@@ -471,6 +471,9 @@ export type Database = {
       }
       claim_with_pin: { Args: { p_invite_code: string; p_member_id: string; p_pin: string }; Returns: Json }
       join_with_pin: { Args: { p_display_name: string; p_invite_code: string; p_pin: string }; Returns: string }
+      add_member: { Args: { p_display_name: string; p_pin: string }; Returns: string }
+      has_pin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      leave_card: { Args: Record<PropertyKey, never>; Returns: undefined }
       set_pin: { Args: { p_member_id?: string; p_pin: string }; Returns: undefined }
       clean_name: { Args: { raw: string }; Returns: string }
       create_ride: {

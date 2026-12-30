@@ -44,11 +44,18 @@ export function Face({ id, color, accessory, plain, drawn, ...rest }: { id: stri
   const photo = useFacePhoto(id), clip = `face${useId().replace(/\W/g, '')}`
   if (photo && !drawn) return (
     <svg viewBox="0 0 102 102" aria-hidden="true" {...rest}>
+      {/* The card colour becomes the picture frame. */}
       {plain ? <>
-        <clipPath id={clip}><circle cx="51" cy="52" r="42" /></clipPath>
-        <image href={photo} x="9" y="10" width="84" height="84" clipPath={`url(#${clip})`} />
-        <circle cx="51" cy="52" r="42" fill="none" stroke={INK} strokeWidth="4" />
-      </> : <image href={photo} width="102" height="102" preserveAspectRatio="xMidYMid slice" />}
+        <clipPath id={clip}><circle cx="51" cy="52" r="37" /></clipPath>
+        <circle cx="51" cy="52" r="45" fill={cardColor(color)} stroke={INK} strokeWidth="4" />
+        <image href={photo} x="14" y="15" width="74" height="74" clipPath={`url(#${clip})`} />
+        <circle cx="51" cy="52" r="37" fill="none" stroke={INK} strokeWidth="3" />
+      </> : <>
+        <clipPath id={clip}><rect x="9" y="9" width="84" height="84" rx="5" /></clipPath>
+        <rect width="102" height="102" fill={cardColor(color)} />
+        <image href={photo} x="9" y="9" width="84" height="84" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clip})`} />
+        <rect x="9" y="9" width="84" height="84" rx="5" fill="none" stroke={INK} strokeWidth="3" />
+      </>}
     </svg>
   )
   return (

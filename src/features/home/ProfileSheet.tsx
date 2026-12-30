@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { CARD_COLORS, cardColor, Face } from '@/art/Face'
+import type { AppError } from '@/data/errors'
 import { dropPhoto, savePhoto } from '@/data/faces'
 import { removeMember, updateMember, type Member } from '@/data/members'
-import { useExtras, useMe } from '@/data/session'
+import { signOut, useExtras, useHasPin, useMe } from '@/data/session'
 import { cleanName } from '@/lib/names'
 import { Button, Field } from '@/ui/bits'
 import { confirm } from '@/ui/confirm'
@@ -20,7 +21,7 @@ export function ProfileSheet({ member, onClose }: { member: Member | null; onClo
 }
 
 function ProfileForm({ member, onClose }: { member: Member; onClose: () => void }) {
-  const me = useMe(), extras = useExtras()
+  const me = useMe(), extras = useExtras(), hasPin = useHasPin()
   const mine = member.id === me, canEdit = mine || extras
   const [name, setName] = useState(member.display_name)
   const [color, setColor] = useState(member.color)
@@ -41,6 +42,12 @@ function ProfileForm({ member, onClose }: { member: Member; onClose: () => void 
     if (!(await confirm({ title: 'להוציא מהחפיסה?', body: 'הקלף יימחק. הציוד שלו יעבור ל"מי מביא?" והרכב שלו יתבטל.', yes: 'להוציא', danger: true }))) return
     if (!(await removeMember(member))) { toast('הקלף יצא מהחפיסה'); onClose() }
   }
+  const leave = async () => {
+    if (!hasPin) return toast('רגע, קודם בוחרים קוד אישי. בלעדיו אי אפשר לחזור לקלף.')
+    const body = 'הקלף וכל מה שעליו נשארים. כדי לחזור אליו צריך את הקוד האישי.'
+    if (!(await confirm({ title: 'להתנתק מהקלף?', body, yes: 'להתנתק' }))) return
+    try { await signOut() } catch (e) { toast((e as AppError).message) }
+  }
   if (file) return <PhotoCrop file={file} onCancel={() => setFile(null)} onDone={async (blob) => { if (await savePhoto(member, blob)) { toast('התמונה על הקלף'); setFile(null) } }} />
   return (
     <>
@@ -55,7 +62,7 @@ function ProfileForm({ member, onClose }: { member: Member; onClose: () => void 
       {canEdit && (
         <form onSubmit={(e) => { e.preventDefault(); void save() }} className="mt-4 space-y-5">
           <Field label="השם על הקלף" value={name} maxLength={40} error={error} onChange={(e) => { setName(e.target.value); setError(null) }} />
-          <fieldset><legend className="mb-2 font-semibold">צבע</legend>
+          <fieldset><legend className="mb-2 font-semibold">{member.photo ? 'צבע המסגרת' : 'צבע'}</legend>
             <div className="flex flex-wrap gap-2.5">{CARD_COLORS.map((c) => (
               <label key={c} className="tap relative cursor-pointer"><input type="radio" name="color" className="peer sr-only" checked={color === c} onChange={() => setColor(c)} aria-label={COLOR_NAMES[c]} />
                 <span className="block size-11 rounded-lg ring-2 ring-ink peer-checked:ring-4 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-crimson" style={{ background: cardColor(c) }} /></label>
@@ -67,11 +74,12 @@ function ProfileForm({ member, onClose }: { member: Member; onClose: () => void 
                 <Face id={member.id} color={color} accessory={a} className="w-full rounded-lg opacity-60 ring-2 ring-ink peer-checked:opacity-100 peer-checked:ring-4 peer-checked:ring-crimson peer-focus-visible:outline-3 peer-focus-visible:outline-crimson" /></label>
             ))}</div>
           </fieldset>}
-          {mine !== extras && <PinSection {...(!mine && { friendId: member.id })} />}
+          <PinSection {...(!mine && { friendId: member.id })} />
           <div className="flex flex-wrap gap-3"><Button className="flex-1" onClick={save}>לשמור את הקלף</Button>
             {extras && !mine && <Button tone="danger" onClick={remove}>להוציא מהחפיסה</Button>}</div>
         </form>
       )}
+      {mine && <button type="button" className="tap mt-4 w-full font-semibold underline underline-offset-4" onClick={leave}>להתנתק ולהיכנס עם קלף אחר</button>}
     </>
   )
 }

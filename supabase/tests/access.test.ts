@@ -55,6 +55,28 @@ describe('personal codes', () => {
   })
 })
 
+test('cards can be added for others, but not by just anyone', async () => {
+  const boss = await device(db, 'Adder'), a = await device(db, 'Not adder')
+  await db.query('insert into private.admins values ($1)', [boss.id])
+  await expect(a.as('select public.add_member($1, $2)', ['New one', PIN])).rejects.toThrow('not_allowed')
+  const [row] = await boss.as<{ id: string }>('select public.add_member($1, $2) id', ['New one', PIN])
+  await expect(boss.as('select public.add_member($1, $2)', [' new  ONE ', PIN])).rejects.toThrow('name_taken')
+  await expect(boss.as('select public.add_member($1, $2)', ['NadiBuddy', PIN])).rejects.toThrow('groom_name')
+  await expect(boss.as('select public.add_member($1, $2)', ['Weak', '1234'])).rejects.toThrow('weak_pin')
+  expect(await open(await device(db), row!.id, PIN)).toEqual({ member_id: row!.id })
+  await db.query('delete from private.admins where member_id = $1', [boss.id])
+})
+
+test('signing out unlinks this device only, and it can open another card', async () => {
+  const a = await device(db, 'Out A'), b = await device(db, 'Out B'), phone2 = await device(db)
+  await open(phone2, a.id, PIN)
+  await a.as('select public.leave_card()')
+  expect(await a.as('select public.whoami() w')).toEqual([{ w: null }])
+  expect(await a.as('select * from public.members')).toEqual([])
+  expect(await phone2.as('select public.whoami() w')).toEqual([{ w: { member_id: a.id, is_admin: false } }])
+  expect(await open(a, b.id, PIN)).toEqual({ member_id: b.id })
+})
+
 describe('joining', () => {
   test('outsiders see nothing', async () => {
     const outsider = await device(db)
@@ -76,12 +98,19 @@ describe('joining', () => {
   test('the groom cannot join', async () => {
     await expect(device(db, 'נדב  nadibuddy')).rejects.toThrow('groom_name')
   })
-  test('a protected card needs its own code, and members cannot tell why', async () => {
+  test('every card opens with its personal code, and keeps what it can do', async () => {
     const boss = await device(db, 'Protected')
     await db.query('insert into private.admins values ($1)', [boss.id])
     const other = await device(db)
-    // even its right personal code answers like any wrong one
-    expect(await open(other, boss.id, PIN)).toEqual({ error: 'wrong_pin', left: 4 })
+    expect(await boss.as('select public.has_pin() h')).toEqual([{ h: true }])
+    await db.query('delete from private.member_pins where member_id = $1', [boss.id])
+    expect(await boss.as('select public.has_pin() h')).toEqual([{ h: false }])
+    expect(await open(other, boss.id, PIN)).toEqual({ error: 'wrong_pin', left: 4 }) // no code chosen yet
+    expect(await boss.as('select public.has_pin() h')).toEqual([{ h: false }])
+    await boss.as('select public.set_pin($1)', ['8642'])
+    const second = await device(db)
+    expect(await open(second, boss.id, '8642')).toEqual({ member_id: boss.id })
+    expect(await second.as('select public.whoami() w')).toEqual([{ w: { member_id: boss.id, is_admin: true } }])
     await expect(other.as('select public.claim_member($1, $2)', [INVITE, boss.id])).rejects.toThrow('bad_invite')
     await expect(other.as('select public.claim_member($1, null, $2)', [INVITE, 'wrong'])).rejects.toThrow('bad_invite')
     await other.as('select public.claim_member($1, null, $2)', [INVITE, SECOND])
