@@ -469,6 +469,9 @@ export type Database = {
         }
         Returns: string
       }
+      claim_with_pin: { Args: { p_invite_code: string; p_member_id: string; p_pin: string }; Returns: Json }
+      join_with_pin: { Args: { p_display_name: string; p_invite_code: string; p_pin: string }; Returns: string }
+      set_pin: { Args: { p_member_id?: string; p_pin: string }; Returns: undefined }
       clean_name: { Args: { raw: string }; Returns: string }
       create_ride: {
         Args: {

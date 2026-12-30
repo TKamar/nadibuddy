@@ -54,14 +54,20 @@ async function ensureDevice() {
 export const listCards = (code: string) => call(supabase.rpc('list_cards', { p_invite_code: code })) as Promise<CardInfo[]>
 
 /** These link the device but don't open the app; call refreshSession() when the reveal is done. */
-export async function joinAs(code: string, name: string): Promise<string> {
+export async function joinAs(code: string, name: string, pin: string): Promise<string> {
   await ensureDevice()
-  return (await call(supabase.rpc('join_party', { p_invite_code: code, p_display_name: cleanName(name) }))) as string
+  return (await call(supabase.rpc('join_with_pin', { p_invite_code: code, p_display_name: cleanName(name), p_pin: pin }))) as string
 }
-export async function claimCard(code: string, memberId: string): Promise<string> {
+export async function claimCard(code: string, memberId: string, pin: string): Promise<string> {
   await ensureDevice()
-  return (await call(supabase.rpc('claim_member', { p_invite_code: code, p_member_id: memberId }))) as string
+  const r = (await call(supabase.rpc('claim_with_pin', { p_invite_code: code, p_member_id: memberId, p_pin: pin }))) as { member_id?: string; error?: string; left?: number; minutes?: number }
+  if (r.member_id) return r.member_id
+  const message = r.error === 'pin_locked' ? `יותר מדי ניסיונות. הקלף נעול ל־${(r.minutes ?? 10) > 90 ? `${Math.ceil(r.minutes! / 60)} שעות` : `${r.minutes ?? 10} דקות`}.`
+    : r.left === 1 ? 'הקוד לא נכון. נשאר ניסיון אחד לפני שהקלף ננעל.' : `הקוד לא נכון. נשארו ${r.left} ניסיונות.`
+  throw { code: r.error ?? 'wrong_pin', message, offline: false } satisfies AppError
 }
+/** Sets my own code, or a new one for the given member. */
+export const setPin = (pin: string, memberId?: string) => call(supabase.rpc('set_pin', { p_pin: pin, ...(memberId && { p_member_id: memberId }) }))
 export async function claimWithCode(code: string, secondCode: string): Promise<string> {
   await ensureDevice()
   return (await call(supabase.rpc('claim_member', { p_invite_code: code, p_admin_code: secondCode }))) as string

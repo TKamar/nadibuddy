@@ -10,6 +10,7 @@ import { PersonCard } from '@/ui/PersonCard'
 import { Sheet } from '@/ui/Sheet'
 import { toast } from '@/ui/toast'
 import { PhotoCrop } from './PhotoCrop'
+import { PinSection } from './PinSection'
 
 const COLOR_NAMES: Record<string, string> = { gold: 'זהב', ember: 'גחלת', crimson: 'ארגמן', mint: 'מנטה', sky: 'שמיים', plum: 'שזיף' }
 const ACCESSORIES: [string, string][] = [['none', 'בלי כלום'], ['shades', 'משקפי שמש'], ['chef', 'כובע שף'], ['cap', 'כובע מצחייה'], ['mustache', 'שפם'], ['flower', 'פרח']]
@@ -66,6 +67,7 @@ function ProfileForm({ member, onClose }: { member: Member; onClose: () => void 
                 <Face id={member.id} color={color} accessory={a} className="w-full rounded-lg opacity-60 ring-2 ring-ink peer-checked:opacity-100 peer-checked:ring-4 peer-checked:ring-crimson peer-focus-visible:outline-3 peer-focus-visible:outline-crimson" /></label>
             ))}</div>
           </fieldset>}
+          {mine !== extras && <PinSection {...(!mine && { friendId: member.id })} />}
           <div className="flex flex-wrap gap-3"><Button className="flex-1" onClick={save}>לשמור את הקלף</Button>
             {extras && !mine && <Button tone="danger" onClick={remove}>להוציא מהחפיסה</Button>}</div>
         </form>

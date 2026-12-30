@@ -1,7 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { DIFFERENT_NAME, SAME_NAME } from '../../src/lib/names.cases'
-import { device, freshDb, INVITE, SECOND, seedSql } from './db'
+import { device, freshDb, INVITE, PIN, SECOND, seedSql } from './db'
 
 let db: PGlite
 beforeAll(async () => { db = await freshDb() }, 60_000)
@@ -22,12 +22,45 @@ test.each(DIFFERENT_NAME)('SQL: %j is not %j', async (a, b) => {
   expect((await db.query('select lower(public.clean_name($1)) = lower(public.clean_name($2)) same', [a, b])).rows).toEqual([{ same: false }])
 })
 
+const open = async (d: Awaited<ReturnType<typeof device>>, card: string, pin: string) =>
+  (await d.as<{ r: Record<string, unknown> }>('select public.claim_with_pin($1, $2, $3) r', [INVITE, card, pin]))[0]!.r
+
+describe('personal codes', () => {
+  test('guessing locks the card, longer each time, and the right code opens it afterwards', async () => {
+    const owner = await device(db, 'Pin owner'), thief = await device(db)
+    for (const left of [4, 3, 2, 1]) expect(await open(thief, owner.id, '5555')).toEqual({ error: 'wrong_pin', left })
+    expect(await open(thief, owner.id, '5555')).toEqual({ error: 'pin_locked', minutes: 10 })
+    expect(await open(thief, owner.id, PIN)).toMatchObject({ error: 'pin_locked' }) // the right code waits too
+    expect(await thief.as('select public.whoami() w')).toEqual([{ w: null }])
+    await db.query("update private.member_pins set locked_until = now() - interval '1 second' where member_id = $1", [owner.id])
+    for (let i = 0; i < 4; i++) await open(thief, owner.id, '5555')
+    expect(await open(thief, owner.id, '5555')).toEqual({ error: 'pin_locked', minutes: 20 })
+    await db.query('update private.member_pins set locked_until = null where member_id = $1', [owner.id])
+    expect(await open(await device(db), owner.id, PIN)).toEqual({ member_id: owner.id })
+  })
+  test('only the owner changes a code, and it must be a sensible one', async () => {
+    const a = await device(db, 'Pin A'), b = await device(db, 'Pin B')
+    await expect(b.as('select public.set_pin($1, $2)', ['8642', a.id])).rejects.toThrow('not_allowed')
+    for (const pin of ['123', 'abcd', '12345', '١٢٣٤']) await expect(a.as('select public.set_pin($1)', [pin])).rejects.toThrow('bad_pin')
+    for (const pin of ['1234', '0000']) await expect(a.as('select public.set_pin($1)', [pin])).rejects.toThrow('weak_pin')
+    await a.as('select public.set_pin($1)', ['8642'])
+    expect(await open(await device(db), a.id, PIN)).toMatchObject({ error: 'wrong_pin' })
+    expect(await open(await device(db), a.id, '8642')).toEqual({ member_id: a.id })
+    await expect(b.as('select * from private.member_pins')).rejects.toThrow(/permission denied/)
+  })
+  test('the old ways in without a code are closed', async () => {
+    const a = await device(db, 'Pin C'), other = await device(db)
+    await expect(other.as('select public.join_party($1, $2)', [INVITE, 'Sneaky'])).rejects.toThrow(/permission denied/)
+    await expect(other.as('select public.claim_member($1, $2)', [INVITE, a.id])).rejects.toThrow('bad_invite')
+  })
+})
+
 describe('joining', () => {
   test('outsiders see nothing', async () => {
     const outsider = await device(db)
     for (const t of TABLES) expect(await outsider.as(`select * from public.${t}`), t).toEqual([])
     await expect(outsider.as('select * from public.list_cards($1)', ['nope'])).rejects.toThrow('bad_invite')
-    await expect(outsider.as('select public.join_party($1, $2)', ['nope', 'x'])).rejects.toThrow('bad_invite')
+    await expect(outsider.as('select public.join_with_pin($1, $2, $3)', ['nope', 'x', PIN])).rejects.toThrow('bad_invite')
     await expect(outsider.as('select public.get_invite_code()')).rejects.toThrow('not_a_member')
     await expect(outsider.as('select * from private.admins')).rejects.toThrow(/permission denied/)
     await expect(outsider.as('select private.lock_ride(null)')).rejects.toThrow(/permission denied/)
@@ -36,9 +69,9 @@ describe('joining', () => {
     const dani = await device(db, 'דני כהן')
     await expect(device(db, '  דני   כהן\u200F')).rejects.toThrow('name_taken')
     const phone2 = await device(db)
-    await phone2.as('select public.claim_member($1, $2)', [INVITE, dani.id])
+    expect(await open(phone2, dani.id, PIN)).toEqual({ member_id: dani.id })
     expect(await phone2.as('select public.whoami() w')).toEqual([{ w: { member_id: dani.id, is_admin: false } }])
-    expect(await dani.as('select public.join_party($1, $2) id', [INVITE, 'someone else'])).toEqual([{ id: dani.id }])
+    expect(await dani.as('select public.join_with_pin($1, $2, $3) id', [INVITE, 'someone else', PIN])).toEqual([{ id: dani.id }])
   })
   test('the groom cannot join', async () => {
     await expect(device(db, 'נדב  nadibuddy')).rejects.toThrow('groom_name')
@@ -47,7 +80,9 @@ describe('joining', () => {
     const boss = await device(db, 'Protected')
     await db.query('insert into private.admins values ($1)', [boss.id])
     const other = await device(db)
-    await expect(other.as('select public.claim_member($1, $2)', [INVITE, boss.id])).rejects.toThrow('already_connected')
+    // even its right personal code answers like any wrong one
+    expect(await open(other, boss.id, PIN)).toEqual({ error: 'wrong_pin', left: 4 })
+    await expect(other.as('select public.claim_member($1, $2)', [INVITE, boss.id])).rejects.toThrow('bad_invite')
     await expect(other.as('select public.claim_member($1, null, $2)', [INVITE, 'wrong'])).rejects.toThrow('bad_invite')
     await other.as('select public.claim_member($1, null, $2)', [INVITE, SECOND])
     expect(await other.as('select public.whoami() w')).toEqual([{ w: { member_id: boss.id, is_admin: true } }])

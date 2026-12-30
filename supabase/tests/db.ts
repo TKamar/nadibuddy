@@ -25,6 +25,7 @@ export async function freshDb() {
   return db
 }
 export const INVITE = 'test-invite-code-0000000000'
+export const PIN = '7391'
 export const SECOND = 'test-second-code'
 
 let n = 0
@@ -38,6 +39,6 @@ export async function device(db: PGlite, name?: string) {
       await tx.exec('set local role authenticated')
       return tx.query<T>(sql, params)
     })).rows
-  const id = name ? (await as<{ id: string }>('select public.join_party($1, $2) as id', [INVITE, name]))[0]!.id : ''
+  const id = name ? (await as<{ id: string }>('select public.join_with_pin($1, $2, $3) as id', [INVITE, name, PIN]))[0]!.id : ''
   return { as, id }
 }

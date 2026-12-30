@@ -7,6 +7,7 @@ import { claimCard, claimWithCode, joinAs, listCards, refreshSession, type CardI
 import { nameKey } from '@/lib/names'
 import { Button, Scene } from '@/ui/bits'
 import { gsap, prefersCalm, useGSAP } from '@/ui/motion'
+import { isPin, PinField } from '@/ui/PinField'
 import { PersonCard } from '@/ui/PersonCard'
 import { Dealing } from '@/ui/states'
 
@@ -16,6 +17,9 @@ export function JoinPage({ code, secondCode, onDone }: { code: string; secondCod
   const [error, setError] = useState<AppError | null>(null)
   const [fatal, setFatal] = useState<AppError | null>(null)
   const [name, setName] = useState('')
+  const [choosing, setChoosing] = useState(false)
+  const [pin, setPin] = useState('')
+  const claimBox = useRef<HTMLFormElement>(null)
   const [taken, setTaken] = useState<CardInfo | null>(null)
   const [busy, setBusy] = useState(false)
   const [mine, setMine] = useState<CardInfo | null>(null)
@@ -53,19 +57,28 @@ export function JoinPage({ code, secondCode, onDone }: { code: string; secondCod
       if (err.code === 'name_taken') {
         const list = await listCards(code).catch(() => cards ?? [])
         setCards(list)
-        setTaken(list.find((c) => nameKey(c.display_name) === nameKey(card.display_name)) ?? null)
+        ask(list.find((c) => nameKey(c.display_name) === nameKey(card.display_name)) ?? null)
       } else setError(err)
     }
     setBusy(false)
   }
+  /** Opens the "is this you?" box for a card and brings it into view. */
+  const ask = (card: CardInfo | null) => { setTaken(card); setPin(''); setError(null); setChoosing(false); if (card) requestAnimationFrame(() => claimBox.current?.scrollIntoView({ block: 'center', behavior: prefersCalm() ? 'auto' : 'smooth' })) }
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!nameKey(name)) return setError({ code: 'bad_name', message: 'הקלף ריק. איך קוראים לך?', offline: false })
     const existing = cards?.find((c) => nameKey(c.display_name) === nameKey(name))
-    if (existing) return setTaken(existing)
-    void attempt(() => joinAs(code, name), { id: '', display_name: name.trim(), color: 'gold', accessory: 'none' })
+    if (existing) return ask(existing)
+    if (!choosing) { setError(null); setPin(''); return setChoosing(true) }
+    if (!isPin(pin)) return setError({ code: 'bad_pin', message: 'צריך בדיוק 4 ספרות.', offline: false })
+    void attempt(() => joinAs(code, name, pin), { id: '', display_name: name.trim(), color: 'gold', accessory: 'none' })
   }
-  const claim = (card: CardInfo) => { setTaken(null); void attempt(() => claimCard(code, card.id), card) }
+  const claim = (e: FormEvent) => {
+    e.preventDefault()
+    if (!taken) return
+    if (!isPin(pin)) return setError({ code: 'bad_pin', message: 'צריך בדיוק 4 ספרות.', offline: false })
+    void attempt(() => claimCard(code, taken.id, pin), taken).then(() => setPin(''))
+  }
   const enter = async () => { clearCodesFromUrl(); await refreshSession(); onDone() }
 
   const ready = !!cards || !!mine
@@ -102,29 +115,40 @@ export function JoinPage({ code, secondCode, onDone }: { code: string; secondCod
             <form onSubmit={submit} className="relative aspect-[5/7] [backface-visibility:hidden]" inert={!!mine}>
               <CardBack className="absolute inset-0 w-full" />
               <div className="on-cream absolute inset-x-3 bottom-4 rounded-lg bg-cream p-3 text-ink ring-2 ring-ink">
-                <label className="block text-center font-poster text-3xl leading-none font-bold" htmlFor="join-name">מה השם על הקלף?</label>
-                <input id="join-name" className="field mt-2 text-center font-semibold" value={name} maxLength={40} autoComplete="given-name" enterKeyHint="go" placeholder="השם שלך"
-                  onChange={(e) => { setName(e.target.value); setTaken(null); setError(null) }} aria-describedby="join-error" />
-                <button type="submit" className="btn mt-3 w-full" aria-busy={busy}>{busy ? 'רגע, חותמים…' : 'להפוך את הקלף'}</button>
+                {choosing ? <>
+                  <PinField label="קוד אישי, 4 ספרות" value={pin} onChange={(v) => { setPin(v); setError(null) }} hint="איתו חוזרים לקלף מטלפון אחר" autoFocus />
+                </> : <>
+                  <label className="block text-center font-poster text-3xl leading-none font-bold" htmlFor="join-name">מה השם על הקלף?</label>
+                  <input id="join-name" className="field mt-2 text-center font-semibold" value={name} maxLength={40} autoComplete="given-name" enterKeyHint="next" placeholder="השם שלך"
+                    onChange={(e) => { setName(e.target.value); setTaken(null); setError(null) }} aria-describedby="join-error" />
+                </>}
+                <button type="submit" className="btn mt-3 w-full" aria-busy={busy}>{busy ? 'רגע, חותמים…' : choosing ? 'להפוך את הקלף' : 'להמשיך'}</button>
+                {choosing && !busy && <button type="button" className="tap w-full font-semibold underline underline-offset-4" onClick={() => { setChoosing(false); setError(null) }}>לשנות את השם</button>}
               </div>
             </form>
             <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" inert={!mine}>{mine && <PersonCard member={mine} />}</div>
           </div>
         </div>
       </div>
-      <div id="join-error" aria-live="polite" className="mt-5 text-center text-lg font-semibold text-gold">{error?.message}</div>
+      <div id="join-error" aria-live="polite" className="mt-5 text-center text-lg font-semibold text-gold">{taken ? '' : error?.message}</div>
       {mine && <div className="mt-6 text-center"><Button className="text-xl" onClick={enter}>יאללה, נכנסים</Button></div>}
       {taken && !mine && (
-        <section className="paper on-cream mx-auto mt-2 flex max-w-sm items-center gap-4 p-4">
+        <form ref={claimBox} onSubmit={claim} className="paper on-cream mx-auto mt-2 flex max-w-sm items-start gap-4 p-4">
           <span className="w-20 shrink-0"><PersonCard member={taken} /></span>
-          <div><h2 className="text-4xl">זה אתה?</h2><p className="mb-3 leading-tight">השם הזה כבר בחפיסה. אם לא, הוסיפו אות משם המשפחה.</p><Button onClick={() => claim(taken)} busy={busy}>כן, זה הקלף שלי</Button></div>
-        </section>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-4xl">זה אתה?</h2>
+            <p className="mb-3 leading-tight">הקלף הזה כבר בחפיסה. הקוד האישי פותח אותו גם כאן.</p>
+            <PinField key={taken.id} label="הקוד האישי שלך" value={pin} onChange={(v) => { setPin(v); setError(null) }} error={error?.message} hint="שכחת? כתבו בקבוצה ויתנו לך קוד חדש." autoFocus />
+            <button type="submit" className="btn mt-3 w-full" aria-busy={busy}>{busy ? 'רגע, בודקים…' : 'לפתוח את הקלף'}</button>
+            <button type="button" className="tap mt-1 w-full font-semibold underline underline-offset-4" onClick={() => { ask(null); document.getElementById('join-name')?.focus() }}>זה לא אני, השם רק דומה</button>
+          </div>
+        </form>
       )}
       {!mine && !!cards?.length && (
         <section className="mt-8">
-          <h2 className="text-center text-4xl">כבר הצטרפת? בחר את הקלף שלך</h2>
+          <h2 className="text-center text-4xl">כבר הצטרפת? לוחצים על הקלף שלך</h2>
           <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-            {cards.map((c) => <li key={c.id}><button type="button" disabled={busy} className="block w-full transition-transform duration-150 active:scale-[.96]" onClick={() => claim(c)}><PersonCard member={c} /></button></li>)}
+            {cards.map((c) => <li key={c.id}><button type="button" disabled={busy} className="block w-full transition-transform duration-150 active:scale-[.96]" onClick={() => ask(c)}><PersonCard member={c} /></button></li>)}
           </ul>
         </section>
       )}
